@@ -31,21 +31,34 @@
       {
         "from": "vendor/rtl-sdr/${os}",
         "to": "rtl-sdr",
-        "filter": ["**/*", "!README.md"]
+        "filter": [
+          "**/*",
+          "!README.md"
+        ]
       }
     ],
     "mac": {
       "icon": "build/icon.icns",
       "category": "public.app-category.utilities",
-      "target": ["dmg"]
+      "target": [
+        "dmg",
+        "pkg"
+      ]
     },
     "win": {
       "icon": "build/icon.ico",
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "pkg": {
+      "installLocation": "/Applications",
+      "allowAnywhere": false,
+      "isRelocatable": false
     }
   }
 }

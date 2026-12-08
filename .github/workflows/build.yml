@@ -52,13 +52,23 @@ jobs:
           name: RF-Frequency-Finder-${{ runner.os }}
           path: |
             dist/*.dmg
+            dist/*.pkg
             dist/*.exe
           if-no-files-found: error
       # Each installer is added to the Release as soon as it is built.
-      - name: Attach to release
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+      - name: Attach to release (Mac)
+        if: runner.os == 'macOS' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name || inputs.tag }}
-          files: ${{ runner.os == 'macOS' && 'dist/*.dmg' || 'dist/*.exe' }}
+          files: |
+            dist/*.pkg
+            dist/*.dmg
+          fail_on_unmatched_files: true
+      - name: Attach to release (Windows)
+        if: runner.os == 'Windows' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
+          files: dist/*.exe
           fail_on_unmatched_files: true
