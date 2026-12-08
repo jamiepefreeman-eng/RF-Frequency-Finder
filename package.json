@@ -41,19 +41,36 @@
       "icon": "build/icon.icns",
       "category": "public.app-category.utilities",
       "target": [
-        "dmg",
-        "pkg"
-      ]
+        {
+          "target": "pkg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "RF-Frequency-Finder-${version}-mac.${ext}"
     },
     "win": {
       "icon": "build/icon.ico",
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "RF-Frequency-Finder-${version}-windows-setup.${ext}"
     },
     "pkg": {
       "installLocation": "/Applications",
