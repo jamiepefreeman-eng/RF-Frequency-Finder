@@ -54,7 +54,7 @@ npm run dist:mac   # on a Mac   → dist/RF Frequency Finder-<version>.dmg
 npm run dist:win   # on Windows → dist/RF Frequency Finder Setup <version>.exe
 ```
 
-GitHub also builds both automatically (see **Actions → Build installers**). Download them from the run's *Artifacts*. The builds are not code-signed:
+Ready-made installers are on the GitHub **Releases** page (right side of the repo page). To make a new release, bump the version in `package.json`, then push a tag such as `v0.1.1`; GitHub builds the Mac and Windows installers and attaches them. The builds are not code-signed:
 - **Mac**: the first time, right-click the app → **Open** → **Open**.
 - **Windows**: SmartScreen → **More info** → **Run anyway**.
 

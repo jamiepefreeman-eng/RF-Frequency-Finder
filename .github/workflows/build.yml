@@ -1,9 +1,15 @@
 name: Build installers
 
+# Push to main: build and test only (installers appear under Actions > Artifacts).
+# Push a tag like v0.1.0: also attach the installers to a GitHub Release.
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   test:
@@ -18,6 +24,7 @@ jobs:
   build:
     needs: test
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -42,3 +49,17 @@ jobs:
             dist/*.dmg
             dist/*.exe
           if-no-files-found: error
+      # Each installer is added to the Release as soon as it is built.
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RF Frequency Finder ${{ github.ref_name }}
+          body: |
+            **Mac:** download the .dmg, open it and drag the app to Applications. First launch: right-click the app → Open → Open.
+            **Windows:** download the Setup .exe and run it. If SmartScreen appears: More info → Run anyway.
+            Scanner setup (once the SDR dongle arrives) is in the README.
+          files: |
+            dist/*.dmg
+            dist/*.exe
+          fail_on_unmatched_files: true
