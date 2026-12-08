@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+.DS_Store
+Thumbs.db
+*.log
+vendor/rtl-sdr/mac/*
+vendor/rtl-sdr/win/*
+vendor/rtl-sdr/linux/*
+!vendor/rtl-sdr/*/README.md

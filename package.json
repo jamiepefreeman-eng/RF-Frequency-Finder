@@ -1,0 +1,51 @@
+{
+  "name": "rf-frequency-finder",
+  "productName": "RF Frequency Finder",
+  "version": "0.1.0",
+  "description": "Wireless mic and in-ear frequency scanner and coordinator: spectrum plot, waterfall, TV stations, open-frequency finder and Mic Workbench.",
+  "author": "Freeman Creative",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^37.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "ca.freemancreative.rffrequencyfinder",
+    "productName": "RF Frequency Finder",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/rtl-sdr/${os}",
+        "to": "rtl-sdr",
+        "filter": ["**/*", "!README.md"]
+      }
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.utilities",
+      "target": ["dmg"]
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

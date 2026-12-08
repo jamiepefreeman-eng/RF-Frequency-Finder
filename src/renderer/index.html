@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>RF Frequency Finder</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="../../assets/icon.svg" alt="" width="34" height="34"><span>RF Frequency Finder</span></div>
+  <nav class="tabs" aria-label="Main">
+    <button class="tab active" data-tab="scan">Scan</button>
+    <button class="tab" data-tab="workbench">Mic Workbench</button>
+    <button class="tab" data-tab="tv">TV Stations</button>
+    <button class="tab" data-tab="library">Device Library</button>
+  </nav>
+  <div class="grow"></div>
+  <span id="demoBadge" class="demo-badge" hidden>DEMO DATA</span>
+  <div class="status-pill"><span id="statusDot" class="dot"></span><span id="statusText">Checking scanner…</span></div>
+  <button id="scanBtn" class="btn primary">Start scan</button>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<!-- ================= SCAN ================= -->
+<section id="tab-scan" class="page">
+  <aside class="side">
+    <div class="card">
+      <h2 class="label">Scan range</h2>
+      <label class="field">Preset
+        <select id="rangePreset">
+          <option value="470-616">UHF · 470–616 MHz</option>
+          <option value="902-928">900 MHz · 902–928</option>
+          <option value="mygear">My gear only</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <div class="row2">
+        <label class="field">Start MHz<input id="startMHz" class="mono" type="number" step="0.025"></label>
+        <label class="field">End MHz<input id="endMHz" class="mono" type="number" step="0.025"></label>
+      </div>
+      <div class="row2">
+        <label class="field">Resolution
+          <select id="binKHz"><option value="25">25 kHz</option><option value="50">50 kHz</option><option value="100">100 kHz (fast)</option></select>
+        </label>
+        <label class="field">Gain
+          <select id="gain"><option value="auto">Auto</option><option value="20">20 dB</option><option value="30">30 dB</option><option value="40">40 dB</option><option value="49.6">49.6 dB</option></select>
+        </label>
+      </div>
+      <label class="field">Busy threshold: <span id="thVal" class="mono"></span> above noise
+        <input id="threshold" type="range" min="4" max="30" step="1">
+      </label>
+    </div>
+
+    <div class="card">
+      <h2 class="label">Show on plot</h2>
+      <label class="check"><input type="checkbox" id="layTv" checked><span class="sw sw-tv"></span>TV stations</label>
+      <label class="check"><input type="checkbox" id="layOpen" checked><span class="sw sw-open"></span>Open windows</label>
+      <label class="check"><input type="checkbox" id="layMine" checked><span class="sw sw-mine"></span>My frequencies</label>
+      <label class="check"><input type="checkbox" id="layPeak" checked><span class="sw sw-peak"></span>Peak hold</label>
+      <label class="check"><input type="checkbox" id="layImd"><span class="sw sw-imd"></span>Intermod products</label>
+    </div>
+
+    <div class="card">
+      <h2 class="label">This scan</h2>
+      <div class="kv"><span>Noise floor</span><span id="sumFloor" class="mono">—</span></div>
+      <div class="kv"><span>TV channels on air</span><span id="sumTv" class="mono">—</span></div>
+      <div class="kv"><span>Other signals</span><span id="sumSig" class="mono">—</span></div>
+      <div class="kv"><span>Open windows</span><span id="sumOpen" class="mono">—</span></div>
+      <div class="kv"><span>Sweeps</span><span id="sumSweeps" class="mono">0</span></div>
+      <div class="btn-col">
+        <button id="clearPeak" class="btn">Clear peak hold</button>
+        <button id="saveScan" class="btn">Save scan…</button>
+        <button id="loadScan" class="btn">Open scan…</button>
+        <button id="exportWwb" class="btn">Export CSV for Shure WWB…</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="center">
+    <div class="card">
+      <div class="card-head">
+        <h1>Spectrum</h1>
+        <span class="muted" id="plotSub">Live trace + peak hold · scroll to zoom, drag to pan, double-click to reset</span>
+        <div class="grow"></div>
+        <span id="readout" class="mono readout"></span>
+      </div>
+      <canvas id="plot" class="plot" aria-label="Spectrum plot"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2 class="h2">Waterfall</h2>
+        <span class="muted">Newest on top · shows signals that come and go</span>
+        <div class="grow"></div>
+        <span class="mono small muted">quiet</span><span class="ramp"></span><span class="mono small muted">strong</span>
+      </div>
+      <canvas id="waterfall" class="waterfall" aria-label="Waterfall"></canvas>
+    </div>
+  </div>
+
+  <aside class="side wide">
+    <div class="card">
+      <h2 class="h2">Open frequency finder</h2>
+      <p class="muted small">Quiet stretches below the threshold, away from TV and other signals. Widest first.</p>
+      <div id="openList" class="list"></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">Detected signals</h2>
+      <table class="table" id="sigTable"><thead><tr><th>MHz</th><th>dB</th><th>What</th></tr></thead><tbody></tbody></table>
+    </div>
+  </aside>
+</section>
+
+<!-- ================= WORKBENCH ================= -->
+<section id="tab-workbench" class="page" hidden>
+  <aside class="side">
+    <div class="card">
+      <h2 class="h2">Add equipment</h2>
+      <label class="field">Brand<select id="wbBrand"></select></label>
+      <label class="field">Model<select id="wbModel"></select></label>
+      <label class="field">Band (on the label)<select id="wbBand"></select></label>
+      <div id="wbCustom" class="row2" hidden>
+        <label class="field">From MHz<input id="wbLo" class="mono" type="number" step="0.025"></label>
+        <label class="field">To MHz<input id="wbHi" class="mono" type="number" step="0.025"></label>
+      </div>
+      <p id="wbNote" class="muted small"></p>
+      <div class="qty-row">
+        <div class="field">How many
+          <div class="stepper"><button id="qtyDown" aria-label="Fewer">−</button><span id="qty" class="mono">1</span><button id="qtyUp" aria-label="More">+</button></div>
+        </div>
+        <button id="wbAdd" class="btn primary grow">Add to workbench</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="label">On the workbench</h2>
+      <div id="invList" class="list"></div>
+    </div>
+  </aside>
+
+  <div class="center">
+    <div class="card">
+      <div class="card-head">
+        <h1>Mic Frequency Workbench</h1>
+        <span class="muted">What to set each unit to: checked against TV, your scan and each other</span>
+      </div>
+      <div class="scroll-x">
+        <table class="table wb" id="wbTable">
+          <thead><tr><th>Channel</th><th>Equipment</th><th>Set to (MHz)</th><th>Lock</th><th>How to set it</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="wbEmpty" class="muted">Add your mics and in-ears on the left to get started.</p>
+      <div class="btn-row">
+        <button id="wbCalc" class="btn primary">Find safe frequencies</button>
+        <button id="wbCheck" class="btn">Check what I typed</button>
+        <button id="wbExport" class="btn">Export CSV…</button>
+        <button id="wbPrint" class="btn">Print setup sheet</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2 class="h2">Frequency plan</h2>
+        <div class="grow"></div>
+        <span class="legend"><span class="sw sw-mine"></span>Your channels</span>
+        <span class="legend"><span class="sw sw-imd"></span>Intermod</span>
+        <span class="legend"><span class="sw sw-tv"></span>TV</span>
+        <span class="legend"><span class="sw sw-sig"></span>Scanned signal</span>
+      </div>
+      <canvas id="planPlot" class="plan" aria-label="Frequency plan"></canvas>
+    </div>
+  </div>
+
+  <aside class="side wide">
+    <div class="card">
+      <div class="label">RF check</div>
+      <div id="verdict" class="verdict">—</div>
+      <div id="verdictSub" class="muted small"></div>
+      <div id="checks" class="checks"></div>
+    </div>
+    <div class="card">
+      <div class="label">Scan used</div>
+      <p id="wbScanInfo" class="small"></p>
+    </div>
+    <div class="card small">
+      <h2 class="label">Setup tips</h2>
+      <ul class="tips">
+        <li>Keep in-ear transmitters at least 3 m from mic receivers.</li>
+        <li>Rescan at the venue on show day. TV and other users change.</li>
+        <li>Set every unit, turn them all on together, and listen to each one.</li>
+        <li>Lock a channel you can't change, then recalculate the rest.</li>
+      </ul>
+    </div>
+  </aside>
+</section>
+
+<!-- ================= TV ================= -->
+<section id="tab-tv" class="page single" hidden>
+  <div class="card">
+    <div class="card-head">
+      <h1>TV Stations</h1>
+      <span class="muted">Channels found by your scan, plus any you mark as on air. Mics are kept off these.</span>
+    </div>
+    <p class="small">The scan finds strong TV stations automatically. Weak or far-away stations can still interfere, so look up the stations in your area and tick them here.
+      <button class="linkbtn" data-link="https://www.rabbitears.info/">Look up TV stations (RabbitEars.info)</button></p>
+    <div id="tvGrid" class="tv-grid"></div>
+  </div>
+</section>
+
+<!-- ================= LIBRARY ================= -->
+<section id="tab-library" class="page single" hidden>
+  <div class="lib-layout">
+    <div class="card">
+      <div class="card-head"><h1>Device Library</h1><span class="muted">Makes, models and tuning ranges</span></div>
+      <p class="small muted">✓ = range checked against the maker's specs. Models without a range ask you for the one printed on your unit's label.</p>
+      <div id="libList"></div>
+    </div>
+    <div class="lib-side">
+      <div class="card">
+        <h2 class="h2">Add your own model</h2>
+        <label class="field">Brand<input id="cuBrand" placeholder="e.g. CAD Audio"></label>
+        <label class="field">Model<input id="cuModel" placeholder="e.g. GXLUHF"></label>
+        <label class="field">Type<select id="cuKind"><option value="mic">Wireless mic</option><option value="iem">In-ear monitor</option></select></label>
+        <label class="field">Band name (on the label)<input id="cuBand" placeholder="e.g. H10 or 500 MHz"></label>
+        <div class="row2">
+          <label class="field">From MHz<input id="cuLo" class="mono" type="number" step="0.025"></label>
+          <label class="field">To MHz<input id="cuHi" class="mono" type="number" step="0.025"></label>
+        </div>
+        <label class="field">Tuning step<select id="cuStep"><option value="0.025">25 kHz</option><option value="0.05">50 kHz</option><option value="0.1">100 kHz</option><option value="0.125">125 kHz</option><option value="0.25">250 kHz</option></select></label>
+        <button id="cuAdd" class="btn primary">Save model</button>
+      </div>
+      <div class="card">
+        <h2 class="h2">Channel list</h2>
+        <p class="small muted">For units that tune by Group/Channel (like Shure BLX), paste the frequencies from the maker's frequency chart. The Workbench will then only pick from those.</p>
+        <label class="field">Device and band<select id="clDevice"></select></label>
+        <label class="field">Frequencies (MHz, one per line or comma separated)<textarea id="clText" rows="6" class="mono" placeholder="542.150&#10;543.300&#10;…"></textarea></label>
+        <div class="btn-row"><button id="clSave" class="btn primary">Save list</button><button id="clClear" class="btn">Remove list</button></div>
+        <p id="clInfo" class="small muted"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="printSheet" class="print-only"></div>
+
+<script src="../shared/tv.js"></script>
+<script src="../shared/rtlpower.js"></script>
+<script src="../shared/analysis.js"></script>
+<script src="../shared/coordination.js"></script>
+<script src="../shared/devices.js"></script>
+<script src="../shared/demo.js"></script>
+<script src="store.js"></script>
+<script src="plot.js"></script>
+<script src="scan.js"></script>
+<script src="workbench.js"></script>
+<script src="tvlib.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
