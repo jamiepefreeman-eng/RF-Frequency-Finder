@@ -8,6 +8,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Attach installers to this existing release tag (e.g. V0.1.0). Leave empty to just build.'
+        required: false
 
 permissions:
   contents: write
@@ -27,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -52,10 +56,9 @@ jobs:
           if-no-files-found: error
       # Each installer is added to the Release as soon as it is built.
       - name: Attach to release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/*.dmg
-            dist/*.exe
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
+          files: ${{ runner.os == 'macOS' && 'dist/*.dmg' || 'dist/*.exe' }}
           fail_on_unmatched_files: true
