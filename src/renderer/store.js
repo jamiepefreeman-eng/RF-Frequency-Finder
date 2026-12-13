@@ -2,7 +2,7 @@
 (function () {
   const KEY = 'rff.v1';
   const DEFAULTS = {
-    settings: { preset: '470-616', startMHz: 470, endMHz: 616, binKHz: 25, gain: 'auto', aboveFloor: 10,
+    settings: { preset: '470-616', startMHz: 470, endMHz: 616, binKHz: 25, gain: '40', aboveFloor: 10,
       layers: { tv: true, open: true, mine: true, peak: true, imd: false } },
     inventory: [],      // [{id, deviceId, bandCode, lo?, hi?, qty}]
     channels: {},       // {channelId: {name, f, locked}}

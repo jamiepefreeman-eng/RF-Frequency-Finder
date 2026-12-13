@@ -1,7 +1,7 @@
 {
   "name": "rf-frequency-finder",
   "productName": "RF Frequency Finder",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Wireless mic and in-ear frequency scanner and coordinator: spectrum plot, waterfall, TV stations, open-frequency finder and Mic Workbench.",
   "author": "Freeman Creative",
   "license": "UNLICENSED",

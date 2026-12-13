@@ -130,7 +130,8 @@
       // Y scale from the data.
       const src = d.layers.peak && d.peak ? d.peak.values : d.live.values;
       let vmax = -Infinity; for (const v of src) if (v > vmax) vmax = v;
-      const ymin = Math.floor((a.floor - 10) / 10) * 10;
+      let bmin = Infinity; for (const b of a.base) if (b < bmin) bmin = b;
+      const ymin = Math.floor((bmin - 8) / 10) * 10;
       const ymax = Math.max(ymin + 40, Math.ceil((vmax + 5) / 10) * 10);
       const yOf = (v) => r.y1 - (v - ymin) / (ymax - ymin) * (r.y1 - r.y0);
 
@@ -154,7 +155,7 @@
         const x0 = this.xOf(t.lo, r), x1 = this.xOf(t.hi, r);
         ctx.fillStyle = C.tvFill; ctx.fillRect(x0, r.y0, x1 - x0, r.y1 - r.y0);
         ctx.fillStyle = C.tvLine; ctx.fillRect(x0, r.y0, x1 - x0, 3 * r.dpr);
-        if (x1 - x0 > 30 * r.dpr) { ctx.fillStyle = C.tvText; ctx.font = 'bold ' + FONT.replace('11px', (10 * r.dpr) + 'px'); ctx.fillText('CH ' + t.ch + (t.source === 'manual' ? '*' : ''), x0 + 4 * r.dpr, r.y0 + 16 * r.dpr); }
+        ctx.font = 'bold ' + FONT.replace('11px', (10 * r.dpr) + 'px'); const tl = 'CH ' + t.ch + (t.source === 'manual' ? '*' : ''); if (ctx.measureText(tl).width + 8 * r.dpr < x1 - x0) { ctx.fillStyle = C.tvText; ctx.fillText(tl, x0 + 4 * r.dpr, r.y0 + 16 * r.dpr); }
       }
       // IMD products
       if (d.layers.imd && d.imd) {
@@ -184,10 +185,12 @@
       };
       if (d.layers.peak && d.peak) trace(d.peak, C.peak, 1);
       trace(d.live, C.live, 1.3);
-      // Threshold
+      // Threshold: follows the local noise floor across the band.
       ctx.strokeStyle = C.th; ctx.lineWidth = 1; ctx.setLineDash([5 * r.dpr, 5 * r.dpr]);
-      const ty = Math.round(yOf(a.threshold)) + 0.5;
-      ctx.beginPath(); ctx.moveTo(r.x0, ty); ctx.lineTo(r.x1, ty); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath();
+      const sw0 = d.live, st = Math.max(1, Math.floor(a.threshold.length / 400));
+      for (let i = 0; i < a.threshold.length; i += st) { const x = this.xOf(sw0.startMHz + i * sw0.stepMHz, r), y = yOf(a.threshold[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke(); ctx.setLineDash([]);
       // My frequencies
       if (d.layers.mine && d.mine) {
         ctx.font = 'bold ' + FONT.replace('11px', (11 * r.dpr) + 'px');

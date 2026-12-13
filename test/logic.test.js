@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { parseLine, SweepAssembler } = require('../src/shared/rtlpower');
-const { analyze, noiseFloor } = require('../src/shared/analysis');
+const { analyze, noiseFloor, likelySpur } = require('../src/shared/analysis');
 const { coordinate, check, products } = require('../src/shared/coordination');
 const { makeDemo } = require('../src/shared/demo');
 const { channelRange, channelAt } = require('../src/shared/tv');
@@ -99,4 +99,29 @@ test('device library is well formed', () => {
     assert.ok(['mic', 'iem'].includes(d.kind));
     for (const b of d.bands) assert.ok(b.hi > b.lo && b.lo >= 470, d.id + ' ' + b.code);
   }
+});
+
+test('sloped, bulging noise floor (real dongle) is not mistaken for TV', () => {
+  let seed = 99; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const step = 0.025, n = Math.round(146 / step) + 1, values = [];
+  for (let i = 0; i < n; i++) {
+    const f = 470 + i * step;
+    let floor = -10 - (f - 470) * 0.12;                     // slopes 18 dB across the band
+    if (f < 500) floor += 6 * Math.sin((f - 470) / 30 * Math.PI); // bulge at the low end
+    let v = floor + (rnd() - 0.5) * 5;
+    if (f >= 566.2 && f <= 571.8) v = floor + 15 + (rnd() - 0.5) * 3;  // real TV on ch 30
+    for (const [cf, lift] of [[549.1, 40], [590.3, 16]]) { const d = (f - cf) / 0.05; v = Math.max(v, floor + lift - d * d * 4); }
+    values.push(Math.round(v * 10) / 10);
+  }
+  const a = analyze({ startMHz: 470, stepMHz: step, values }, { aboveFloor: 10 });
+  assert.deepStrictEqual(a.tv.map((t) => t.ch), [30]);
+  const other = a.signals.filter((s) => !s.tv);
+  assert.ok(other.some((s) => Math.abs(s.f - 549.1) < 0.05), 'mic at 549.1 found');
+  assert.ok(other.some((s) => Math.abs(s.f - 590.3) < 0.05), 'carrier at 590.3 found');
+  assert.ok(other.length <= 4, 'noise not counted as signals, got ' + other.map((s) => s.f).join(', '));
+  assert.ok(a.windows.some((w) => w.lo < 480 && w.hi > 495), 'bulge region counts as open');
+});
+
+test('dongle spurs are labelled', () => {
+  assert.ok(likelySpur(547.2) && likelySpur(576.0) && !likelySpur(549.1));
 });

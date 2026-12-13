@@ -82,7 +82,9 @@ Anything in `vendor/rtl-sdr/<mac|win>/` is bundled into the installer, so the fi
 
 ## Using it at a venue
 
-1. Turn **off** all your own transmitters. Scan **UHF 470–616** for a minute or two, so peak hold catches signals that come and go.
+1. Turn **off** all your own transmitters. Scan **UHF 470–616** for a minute or two, so peak hold catches signals that come and go. Set **Gain** to a fixed value (40 dB is a good start) rather than Auto.
+   - A transmitter close to the antenna overloads the dongle and shows extra false spikes either side of it. When you check your own gear, keep it several metres from the antenna.
+   - Spikes labelled *Possible dongle spur* sit on multiples of 28.8 MHz and may be made inside the dongle itself.
 2. If any in-ears or mics are 900 MHz models, switch to the **900 MHz** preset and scan that too.
 3. On **TV Stations**, tick any local channels the scan missed (look them up on RabbitEars.info).
 4. On **Mic Workbench**, add your gear and press **Find safe frequencies**.
